@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi 2027</title>
+<!-- Estas líneas hacen que el iPhone la trate como una app -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi 2027">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#10192b">
+<meta name="robots" content="noindex">
+
+<style>
+/* ===== DISEÑO (CSS) =====
+   Si cambias un color aquí, cambia en toda la app. */
+/* Letra Rubik, © The Rubik Project Authors, licencia SIL Open Font License 1.1 */
+@font-face { font-family: Rubik; src: url(rubik.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
+:root {
+  --fondo: #10192b;
+  --panel: #22304d;
+  --linea: #33415e;
+  --texto: #eef2f8;
+  --suave: #a5b1c6;
+  --suave-panel: #c3cddd;
+  --color: #ff7a55;        /* color principal */
+  --color-claro: #ffa084;
+  --arriba: env(safe-area-inset-top);
+  --abajo: env(safe-area-inset-bottom);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--fondo); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--texto); font: 400 17px/1.4 Rubik, -apple-system, system-ui, sans-serif; }
+#pantalla { max-width: 480px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; padding: calc(12px + var(--arriba)) 20px calc(16px + var(--abajo)); }
+h1, h2, p { margin: 0; }
+h1 { font-size: 32px; line-height: 1.15; font-weight: 600; outline: none; }
+h1.grande { font-size: 40px; line-height: 1.1; }
+h2 { font-size: 24px; line-height: 1.2; font-weight: 600; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+h1:focus-visible, h2:focus-visible { outline: none; }
+[hidden] { display: none !important; }
+.suave { color: var(--suave); }
+.barra { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+.enlace { min-height: 44px; padding: 0 4px; }
+.boton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; padding: 0 16px; border-radius: 27px; font-size: 18px; font-weight: 500; background: var(--texto); color: var(--fondo); }
+.boton.color { background: var(--color); }
+.boton.oscuro { background: var(--fondo); color: #fff; }
+.boton.borde { background: none; border: 1px solid #8c9bb8; color: var(--texto); }
+.boton:disabled { opacity: .45; cursor: default; }
+.atras { width: 100%; min-height: 48px; margin-top: 6px; }
+.abajo { margin-top: auto; padding-top: 24px; }
+
+/* Inicio */
+.perfil { width: 48px; height: 48px; border-radius: 50%; background: var(--panel); font-size: 20px; font-weight: 600; }
+.opcion { flex: 1; min-height: 190px; margin-top: 12px; padding: 24px; border-radius: 32px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; background: var(--panel); }
+.opcion.color { background: var(--color); color: var(--fondo); }
+.opcion strong { display: block; font-size: 32px; line-height: 1.1; font-weight: 600; }
+.opcion small { display: block; margin-top: 8px; font-size: 17px; }
+.puntos { display: grid; grid-template-columns: repeat(11, 14px); gap: 8px; }
+.puntos i { width: 14px; height: 14px; border-radius: 50%; background: #43547a; }
+.puntos i.hecho { background: var(--color); }
+.aviso { margin-top: 16px; padding: 14px 16px; border-radius: 16px; border: 1px solid #8c9bb8; font-size: 16px; }
+
+/* Rellenar el día */
+.lista { display: flex; flex-direction: column; gap: 8px; }
+.cosa { position: relative; z-index: 1; min-height: 52px; padding: 0 20px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 500; background: var(--panel); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cosa span { font-weight: 400; }
+.cosa.moviendo { z-index: 5; }
+.cumplido { flex: 1; margin: 20px -20px calc(-16px - var(--abajo)); padding: 22px 16px calc(20px + var(--abajo)); border-radius: 32px 32px 0 0; background: var(--color); color: var(--fondo); display: flex; flex-direction: column; gap: 8px; }
+.cumplido .cosa { background: var(--color-claro); }
+.cumplido .titulo { display: flex; justify-content: space-between; align-items: baseline; padding: 0 8px 4px; }
+.cumplido .titulo h2 { font-size: 22px; }
+.nivel { width: 100%; min-height: 60px; padding: 0 20px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; font-size: 19px; background: var(--panel); }
+.nivel[aria-pressed="true"] { background: var(--color); color: var(--fondo); font-weight: 600; }
+.etiqueta { display: block; margin: 24px 0 8px; }
+.campo { width: 100%; min-width: 0; height: 54px; padding: 0 16px; border: 1px solid #6d7d9c; border-radius: 16px; background: transparent; font-size: 17px; -webkit-appearance: none; appearance: none; }
+.campo.numero { height: 84px; border-radius: 22px; font-size: 40px; font-weight: 600; }
+input::placeholder { color: var(--suave); opacity: 1; }
+
+/* Calendario */
+.mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 12px; }
+.mes span { text-align: center; font-size: 14px; color: var(--suave); }
+.dia { position: relative; height: 44px; border-radius: 14px; font-weight: 500; color: var(--suave); }
+.dia.sin { border: 1px solid #43547a; }
+.dia.n1 { background: #5c3436; color: #fff; }
+.dia.n2 { background: #a54a33; color: #fff; }
+.dia.n3 { background: var(--color); color: var(--fondo); }
+.dia.hoy { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.dia[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px #fff; }
+.dia.nota::after { content: ""; position: absolute; left: calc(50% - 8px); bottom: 4px; width: 16px; height: 4px; border-radius: 2px; background: #fff; }
+.dia.n3.nota::after { background: var(--fondo); }
+.panel { flex: 1; margin: 18px -20px calc(-16px - var(--abajo)); padding: 22px 20px calc(20px + var(--abajo)); border-radius: 32px 32px 0 0; background: var(--panel); display: flex; flex-direction: column; }
+.panel .suave { color: var(--suave-panel); }
+.notas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.notas button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--texto); color: var(--fondo); font-weight: 500; overflow-wrap: anywhere; }
+.dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dato small { display: block; font-size: 15px; color: var(--suave-panel); }
+.dato strong { font-size: 26px; font-weight: 600; }
+
+/* Perfil */
+.dato-perfil { display: flex; align-items: center; min-height: 54px; border-top: 1px solid var(--linea); }
+.dato-perfil input { flex: 1; min-width: 0; height: 48px; border: 0; background: none; text-align: right; font-weight: 500; }
+.dato-perfil em { margin-left: 6px; font-style: normal; color: var(--suave-panel); }
+.documento { width: 100%; padding: 13px 0; border-bottom: 1px solid #43547a; text-align: left; }
+.documento strong { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.documento small { font-size: 15px; color: var(--suave-panel); }
+
+/* Ventanas que salen desde abajo */
+dialog { width: 100%; max-width: 480px; max-height: 92vh; margin: auto auto 0; padding: 28px 20px calc(16px + var(--abajo)); border: 0; border-radius: 32px 32px 0 0; background: var(--texto); color: var(--fondo); }
+dialog::backdrop { background: rgba(8, 13, 24, .72); }
+dialog h2 { font-size: 28px; margin-bottom: 18px; }
+dialog .campo { background: #fff; }
+dialog input::placeholder { color: #55627a; }
+dialog button:focus-visible, dialog input:focus-visible { outline-color: #c43c19; }
+.deportes button { min-height: 92px; border-radius: 22px; background: var(--color); font-size: 22px; font-weight: 600; }
+.casilla { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 14px 0; line-height: 1.3; }
+.casilla input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: #c43c19; }
+#v-documento img { display: block; width: 100%; margin: 16px 0; border-radius: 16px; }
+</style>
+</head>
+
+<body>
+<!-- ===== ESTRUCTURA (HTML) =====
+     Las pantallas las dibuja el JavaScript dentro de "pantalla".
+     Aquí solo están las ventanas que salen desde abajo. -->
+<main id="pantalla"></main>
+
+<dialog id="v-deporte" aria-labelledby="t-deporte">
+  <h2 id="t-deporte">¿Qué deporte has hecho?</h2>
+  <div class="dos deportes" id="deportes"></div>
+  <button class="atras" data-cerrar>Cancelar</button>
+</dialog>
+
+<dialog id="v-nota" aria-labelledby="t-nota">
+  <form id="f-nota">
+    <h2 id="t-nota">Añadir al calendario</h2>
+    <label>Qué quieres apuntar
+      <input class="campo" id="n-texto" required maxlength="40" placeholder="Viaje, enfermo…" autocomplete="off"></label>
+    <div class="dos" style="margin-top: 16px">
+      <label>Desde <input class="campo" id="n-desde" type="date" required></label>
+      <label>Hasta <input class="campo" id="n-hasta" type="date" required></label>
+    </div>
+    <label class="casilla"><input type="checkbox" id="n-nocuenta"> No contar estos días en mis objetivos</label>
+    <button class="boton oscuro">Guardar</button>
+    <button type="button" class="atras" data-cerrar>Cancelar</button>
+  </form>
+</dialog>
+
+<dialog id="v-documento" aria-labelledby="t-documento">
+  <h2 id="t-documento" tabindex="-1" autofocus>Documento</h2>
+  <label>Nombre <input class="campo" id="d-nombre" maxlength="80" autocomplete="off"></label>
+  <img id="d-imagen" alt="" hidden>
+  <div style="height: 16px"></div>
+  <button class="boton oscuro" id="d-abrir">Abrir o compartir</button>
+  <button class="atras" id="d-borrar">Borrar documento</button>
+  <button class="atras" data-cerrar style="margin-top: 0">Cerrar</button>
+</dialog>
+
+<input type="file" id="a-documento" accept="application/pdf,image/*" hidden>
+<input type="file" id="a-copia" hidden>
+
+<script>
+// ===== FUNCIONAMIENTO (JavaScript) =====
+
+// 1. LO QUE PUEDES CAMBIAR FÁCILMENTE
+const VERSION = "1";
+const NOMBRE = "Félix";
+const OBJETIVOS = [
+  { id: "leer", nombre: "Leer" },
+  { id: "estudiar", nombre: "Estudiar" },
+  { id: "gimnasio", nombre: "Gimnasio" },
+  { id: "deporte", nombre: "Deporte" },
+  { id: "estiramientos", nombre: "Estiramientos" },
+  { id: "cine", nombre: "Cine" },
+  { id: "piano", nombre: "Piano" }
+];
+const DEPORTES = ["Fútbol", "Pádel", "Tenis", "Otro"];
+const PRODUCTIVIDAD = ["Muy productivo", "Productivo", "Normal", "Poco productivo", "Nada productivo"];
+const ACTITUD = ["Muy buena", "Buena", "Normal", "Mala", "Muy mala"];
+const PERFIL = [
+  { id: "edad", nombre: "Edad", unidad: "años" },
+  { id: "altura", nombre: "Altura", unidad: "cm" },
+  { id: "peso", nombre: "Peso", unidad: "kg" },
+  { id: "grasa", nombre: "Grasa", unidad: "%" },
+  { id: "musculo", nombre: "Músculo", unidad: "kg" },
+  { id: "biologica", nombre: "Edad biológica", unidad: "años" },
+  { id: "email", nombre: "Email", unidad: "" }
+];
+
+// 2. DATOS. Se guardan en este móvil, dentro de la app.
+const CLAVE = "mi2027-datos";
+const VACIO = { dias: {}, semanas: {}, notas: [], perfil: {}, historial: [], documentos: [] };
+let datos = { ...VACIO };
+try { datos = { ...VACIO, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catch (e) {}
+
+function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
+  catch (e) { alert("No se ha podido guardar. Puede que no quede espacio en el móvil."); }
+}
+
+// 3. FECHAS. Cada día se escribe así: "2027-01-31"
+const dos = n => String(n).padStart(2, "0");
+const texto = d => d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate());
+const fecha = t => { const [a, m, d] = t.split("-").map(Number); return new Date(a, m - 1, d); };
+const sumar = (t, n) => { const d = fecha(t); d.setDate(d.getDate() + n); return texto(d); };
+const mayus = t => t[0].toUpperCase() + t.slice(1);
+const largo = t => mayus(fecha(t).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }));
+const corto = t => fecha(t).toLocaleDateString("es", { day: "numeric", month: "long" });
+const esLunes = t => fecha(t).getDay() === 1;
+// El día cambia a las 5 de la mañana: si la rellenas a las 00:30, cuenta para el día que acaba.
+const hoy = () => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return texto(d); };
+
+// 4. AYUDAS PARA DIBUJAR
+const $ = id => document.getElementById(id);
+const seguro = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const notasDe = t => datos.notas.filter(n => n.desde <= t && n.hasta >= t);
+let vista = "";
+
+function dibujar(nombre, html) {
+  const cambia = vista !== nombre;
+  vista = nombre;
+  $("pantalla").innerHTML = html;
+  if (cambia) { scrollTo(0, 0); const h = document.querySelector("#pantalla h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+}
+// Une cada botón (data-a="algo") con lo que tiene que hacer
+function alTocar(acciones) {
+  document.querySelectorAll("#pantalla [data-a]").forEach(b => { b.onclick = () => acciones[b.dataset.a](b.dataset.v); });
+}
+
+// 5. PANTALLA DE INICIO
+function verInicio() {
+  const t = hoy(), d = datos.dias[t], hora = new Date().getHours();
+  const saludo = hora >= 20 || hora < 6 ? "Buenas noches" : hora < 14 ? "Buenos días" : "Buenas tardes";
+  const total = new Date(fecha(t).getFullYear(), fecha(t).getMonth() + 1, 0).getDate();
+  let puntos = "";
+  for (let i = 1; i <= total; i++) puntos += `<i class="${datos.dias[t.slice(0, 8) + dos(i)] ? "hecho" : ""}"></i>`;
+  dibujar("inicio", `
+    <div class="barra"><strong style="font-size: 20px; font-weight: 600">Mi 2027</strong>
+      <button class="perfil" data-a="perfil" aria-label="Tu perfil">${NOMBRE[0]}</button></div>
+    ${navigator.standalone === false ? `<p class="aviso">Toca Compartir y «Añadir a pantalla de inicio». Rellénala siempre desde el icono, porque lo que pongas aquí no pasa a la app.</p>` : ""}
+    <h1 class="grande" style="margin: 20px 0 16px">${saludo},<br>${NOMBRE}</h1>
+    <button class="opcion color" data-a="dia"><span>${largo(t)}</span>
+      <span><strong>${d && d.cerrado ? "Cambiar el día" : "Rellenar el día"}</strong>
+      <small>${!d ? "Aún no has puesto nada hoy" : d.cerrado ? "Ya está guardado" : "Lo tienes a medias"}</small></span></button>
+    <button class="opcion" data-a="calendario"><span class="puntos" aria-hidden="true">${puntos}</span>
+      <span><strong>Calendario</strong><small>Mira cómo fueron tus días</small></span></button>`);
+  alTocar({ perfil: verPerfil, dia: () => abrirDia(t), calendario: () => verCalendario(t) });
+}
+
+// 6. RELLENAR EL DÍA
+let diaAbierto = "", desdeCalendario = false;
+function abrirDia(t, calendario = false) { diaAbierto = t; desdeCalendario = calendario; verCumplido(); }
+const salirDelDia = () => desdeCalendario ? verCalendario(diaAbierto) : verInicio();
+const esHoy = () => diaAbierto === hoy();
+const paginas = () => esLunes(diaAbierto) ? 4 : 3;
+const cabecera = n => `<div class="barra suave"><span>${largo(diaAbierto)}</span><span>${n} de ${paginas()}</span></div>`;
+
+// Cada cambio se guarda al momento, así no pierdes nada si sales a medias
+function cambiarDia(cambios) {
+  datos.dias[diaAbierto] = { hechos: [], ...datos.dias[diaAbierto], ...cambios };
+  guardar();
+}
+
+function verCumplido() {
+  const d = datos.dias[diaAbierto] || { hechos: [] };
+  const cosa = o => `<button class="cosa" data-id="${o.id}">${o.nombre}<span>${o.id === "deporte" && d.hechos.includes("deporte") ? seguro(d.deporte) : ""}</span></button>`;
+  const hechos = OBJETIVOS.filter(o => d.hechos.includes(o.id)), faltan = OBJETIVOS.filter(o => !d.hechos.includes(o.id));
+  dibujar("cumplido", `
+    <div class="barra suave"><span>${largo(diaAbierto)}</span><button class="enlace" data-a="salir" style="color: var(--texto)">${desdeCalendario ? "Calendario" : "Inicio"}</button></div>
+    <h1>${esHoy() ? NOMBRE + ", ¿qué has cumplido hoy?" : NOMBRE + ", ¿qué cumpliste ese día?"}</h1>
+    <p class="suave" style="margin: 18px 4px 10px; font-size: 15px">${faltan.length ? "Arrastra hacia abajo lo que hayas hecho" : "Lo has cumplido todo."}</p>
+    <div class="lista">${faltan.map(cosa).join("")}</div>
+    <section class="cumplido"><div class="titulo"><h2>Cumplido</h2><span>${hechos.length} de ${OBJETIVOS.length}</span></div>
+      ${hechos.map(cosa).join("")}
+      <div class="abajo" style="padding-top: 8px"><button class="boton oscuro" data-a="seguir">Seguir</button></div></section>`);
+  alTocar({ salir: salirDelDia, seguir: () => { cambiarDia({}); verNivel("prod"); } });
+  document.querySelectorAll(".cosa").forEach(b => hacerArrastrable(b, d.hechos.includes(b.dataset.id)));
+}
+
+function mover(id) {
+  const hechos = (datos.dias[diaAbierto] || { hechos: [] }).hechos;
+  if (hechos.includes(id)) cambiarDia({ hechos: hechos.filter(x => x !== id) });
+  else if (id === "deporte") return $("v-deporte").showModal();   // antes pregunta qué deporte
+  else cambiarDia({ hechos: [...hechos, id] });
+  verCumplido();
+}
+
+// Se puede arrastrar con el dedo o simplemente tocar
+function hacerArrastrable(b, hecho) {
+  let y = null, dy = 0, arrastrado = false;
+  const soltar = () => { y = null; b.style.transform = ""; b.classList.remove("moviendo"); };
+  b.onpointerdown = e => { y = e.clientY; dy = 0; arrastrado = false; b.setPointerCapture(e.pointerId); };
+  b.onpointermove = e => {
+    if (y === null) return;
+    dy = e.clientY - y;
+    if (Math.abs(dy) > 8) { arrastrado = true; b.classList.add("moviendo"); b.style.transform = `translateY(${dy}px) scale(1.03)`; }
+  };
+  b.onpointerup = () => { if (y === null) return; const cambia = hecho ? dy < -50 : dy > 50; soltar(); if (cambia) mover(b.dataset.id); };
+  b.onpointercancel = soltar;
+  b.onclick = () => { if (!arrastrado) mover(b.dataset.id); arrastrado = false; };
+}
+
+$("deportes").innerHTML = DEPORTES.map(x => `<button>${x}</button>`).join("");
+$("deportes").onclick = e => {
+  if (e.target.tagName !== "BUTTON") return;
+  const hechos = (datos.dias[diaAbierto] || { hechos: [] }).hechos;
+  cambiarDia({ hechos: [...hechos.filter(x => x !== "deporte"), "deporte"], deporte: e.target.textContent });
+  $("v-deporte").close();
+  verCumplido();
+};
+
+// Sirve para la productividad (página 2) y la actitud (página 3)
+function verNivel(cual) {
+  const d = datos.dias[diaAbierto], prod = cual === "prod", ultima = !prod && !esLunes(diaAbierto);
+  const pregunta = prod ? (esHoy() ? "¿Cómo de productivo has sido hoy?" : "¿Cómo de productivo fuiste ese día?")
+                        : (esHoy() ? "¿Con qué actitud has afrontado el día?" : "¿Con qué actitud afrontaste ese día?");
+  dibujar(cual, `${cabecera(prod ? 2 : 3)}
+    <h1 style="margin-bottom: 24px">${pregunta}</h1>
+    <div class="lista">${(prod ? PRODUCTIVIDAD : ACTITUD).map((n, i) => `<button class="nivel" data-a="elegir" data-v="${5 - i}" aria-pressed="${d[cual] === 5 - i}"><span>${n}</span><span>${5 - i}</span></button>`).join("")}</div>
+    ${prod ? "" : `<label class="etiqueta" for="nota">Algo que quieras recordar <span class="suave">(opcional)</span></label>
+    <input class="campo" id="nota" maxlength="300" autocomplete="off" value="${seguro(d.nota)}">`}
+    <div class="abajo"><button class="boton" data-a="seguir" ${d[cual] ? "" : "disabled"}>${ultima ? "Cerrar el día" : "Seguir"}</button>
+    <button class="atras" data-a="atras">Atrás</button></div>`);
+  if (!prod) $("nota").oninput = e => cambiarDia({ nota: e.target.value });
+  alTocar({
+    elegir: v => { cambiarDia({ [cual]: Number(v) }); verNivel(cual); },
+    seguir: () => prod ? verNivel("act") : ultima ? cerrarDia() : verSemana(),
+    atras: () => prod ? verCumplido() : verNivel("prod")
+  });
+}
+
+// Página 4: solo los lunes, sobre la semana que acabó el domingo
+const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
+function verSemana() {
+  const lunes = sumar(diaAbierto, -7), s = datos.semanas[lunes] || {};
+  dibujar("semana", `${cabecera(4)}
+    <h1>¿Qué tal la semana pasada?</h1>
+    <p class="suave" style="margin-top: 8px">Del ${corto(lunes)} al ${corto(sumar(lunes, 6))}. Míralo en Fitbit.</p>
+    <label class="etiqueta" for="sueno" style="font-size: 20px; font-weight: 500">Nota media de sueño, del 1 al 100</label>
+    <input class="campo numero" id="sueno" inputmode="numeric" maxlength="3" autocomplete="off" value="${s.sueno ?? ""}">
+    <label class="etiqueta" for="pasos" style="font-size: 20px; font-weight: 500">Pasos totales de la semana</label>
+    <input class="campo numero" id="pasos" inputmode="numeric" maxlength="9" autocomplete="off" value="${s.pasos ? miles(s.pasos) : ""}">
+    <div class="abajo"><button class="boton" data-a="seguir">Cerrar el día</button><button class="atras" data-a="atras">Atrás</button></div>`);
+  const apuntar = (campo, valor) => { datos.semanas[lunes] = { ...datos.semanas[lunes], [campo]: valor }; guardar(); };
+  const cifras = e => e.target.value.replace(/\D/g, "");
+  $("sueno").oninput = e => { const n = cifras(e); const v = n ? Math.min(100, Math.max(1, Number(n))) : null; e.target.value = v ?? ""; apuntar("sueno", v); };
+  $("pasos").oninput = e => { const n = cifras(e).slice(0, 7); e.target.value = miles(n); apuntar("pasos", n ? Number(n) : null); };
+  alTocar({ seguir: cerrarDia, atras: () => verNivel("act") });
+}
+
+function cerrarDia() {
+  cambiarDia({ cerrado: true });
+  if (desdeCalendario) return verCalendario(diaAbierto);
+  dibujar("fin", `<div style="margin: auto 0"><h1 style="font-size: 42px">Que descanses, ${NOMBRE}.</h1>
+    <p class="suave" style="margin-top: 12px; font-size: 20px">Día guardado. Hasta mañana.</p></div>
+    <button class="boton borde" data-a="inicio">Ir al inicio</button>`);
+  alTocar({ inicio: verInicio });
+}
+
+// 7. CALENDARIO
+let elegido = "";
+function verCalendario(t) {
+  elegido = t;
+  const h = hoy(), mes = t.slice(0, 7), d = datos.dias[t], f = fecha(mes + "-01");
+  const ultimo = h.slice(0, 7) > "2027-12" ? h.slice(0, 7) : "2027-12";
+  const total = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate();
+  let casillas = "LMXJVSD".split("").map(x => `<span>${x}</span>`).join("") + "<span></span>".repeat((f.getDay() + 6) % 7);
+  for (let i = 1; i <= total; i++) {
+    const x = mes + "-" + dos(i), dx = datos.dias[x], n = dx ? dx.hechos.length : 0, notas = notasDe(x);
+    const clase = [dx ? (n >= 4 ? "n3" : n >= 2 ? "n2" : "n1") : x < h && x >= "2027-01-01" ? "sin" : "", x === h ? "hoy" : "", notas.length ? "nota" : ""].join(" ");
+    const dice = [corto(x), dx ? n + " cumplidos" : "sin rellenar", ...notas.map(y => y.texto)].join(", ");
+    casillas += `<button class="dia ${clase}" data-a="dia" data-v="${x}" aria-pressed="${x === t}" aria-label="${seguro(dice)}">${i}</button>`;
+  }
+  let detalle;
+  if (d) {
+    const lista = OBJETIVOS.filter(o => d.hechos.includes(o.id)).map(o => o.id === "deporte" ? `${o.nombre} (${d.deporte})` : o.nombre).join(", ");
+    const s = esLunes(t) && datos.semanas[sumar(t, -7)];
+    const semana = s ? [s.sueno ? `sueño ${s.sueno} de 100` : "", s.pasos ? `${miles(s.pasos)} pasos` : ""].filter(Boolean).join(" y ") : "";
+    detalle = `<p style="margin-top: 12px">${seguro(lista || "Ningún objetivo cumplido")}</p>
+      <div class="dos" style="margin-top: 14px"><div class="dato"><small>Productividad</small><strong>${d.prod ? d.prod + " de 5" : "Sin poner"}</strong></div>
+      <div class="dato"><small>Actitud</small><strong>${d.act ? d.act + " de 5" : "Sin poner"}</strong></div></div>
+      ${d.nota ? `<p style="margin-top: 14px; overflow-wrap: anywhere">${seguro(d.nota)}</p>` : ""}
+      ${semana ? `<p class="suave" style="margin-top: 14px">Semana anterior: ${semana}.</p>` : ""}`;
+  } else detalle = `<p class="suave" style="margin-top: 12px">${t > h ? "Este día todavía no ha llegado, pero ya puedes apuntar cosas." : "No has rellenado este día."}</p>`;
+  const flecha = (a, v, nombre, dibujo, si) => `<button data-a="mes" data-v="${v}" aria-label="${nombre}" ${si ? "" : "disabled"} style="width: 48px; height: 48px; ${si ? "" : "opacity: .3"}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${dibujo}"/></svg></button>`;
+  dibujar("calendario", `
+    <div class="barra"><button class="enlace" data-a="inicio">Inicio</button><div>
+      ${flecha("mes", -1, "Mes anterior", "M12 4 6 10l6 6", mes > "2026-12")}${flecha("mes", 1, "Mes siguiente", "m8 4 6 6-6 6", mes < ultimo)}</div></div>
+    <h1>${mayus(f.toLocaleDateString("es", { month: "long" }))}${f.getFullYear() === 2027 ? "" : " de " + f.getFullYear()}</h1>
+    <div class="mes">${casillas}</div>
+    <section class="panel"><h2>${largo(t)}</h2>
+      ${notasDe(t).length ? `<div class="notas">${notasDe(t).map(n => `<button data-a="quitar" data-v="${n.id}" aria-label="Quitar ${seguro(n.texto)}">${seguro(n.texto)} ✕</button>`).join("")}</div>` : ""}
+      ${detalle}
+      <div class="abajo ${t <= h ? "dos" : ""}"><button class="boton color" data-a="nota" style="font-size: 17px">Añadir algo</button>
+      ${t <= h ? `<button class="boton borde" data-a="cambiar" style="font-size: 17px">${d ? "Cambiar día" : "Rellenar día"}</button>` : ""}</div></section>`);
+  alTocar({
+    inicio: verInicio,
+    dia: verCalendario,
+    mes: v => { const m = texto(new Date(f.getFullYear(), f.getMonth() + Number(v), 1)); verCalendario(m.slice(0, 7) === h.slice(0, 7) ? h : m); },
+    cambiar: () => abrirDia(t, true),
+    quitar: v => {
+      const n = datos.notas.find(x => String(x.id) === v);
+      if (!confirm(`¿Quitar «${n.texto}»?` + (n.desde !== n.hasta ? ` Se borrará del ${corto(n.desde)} al ${corto(n.hasta)}.` : ""))) return;
+      datos.notas = datos.notas.filter(x => x !== n); guardar(); verCalendario(t);
+    },
+    nota: () => { $("f-nota").reset(); $("n-desde").value = $("n-hasta").value = t; $("n-hasta").min = t; $("n-nocuenta").checked = true; $("v-nota").showModal(); }
+  });
+}
+$("n-desde").onchange = () => { $("n-hasta").min = $("n-desde").value; if ($("n-hasta").value < $("n-desde").value) $("n-hasta").value = $("n-desde").value; };
+$("f-nota").onsubmit = e => {
+  e.preventDefault();
+  const t = $("n-texto").value.trim(), desde = $("n-desde").value;
+  if (!t || !desde) return;
+  const hasta = $("n-hasta").value < desde ? desde : $("n-hasta").value;
+  datos.notas.push({ id: Date.now(), texto: t, desde, hasta, noCuenta: $("n-nocuenta").checked });
+  guardar(); $("v-nota").close(); verCalendario(elegido);
+};
+
+// 8. PERFIL Y DOCUMENTOS
+function verPerfil() {
+  dibujar("perfil", `
+    <div class="barra"><button class="enlace" data-a="inicio">Inicio</button></div>
+    <h1 class="grande" style="margin-bottom: 14px">${NOMBRE}</h1>
+    <div>${PERFIL.map(c => `<label class="dato-perfil"><span>${c.nombre}</span><input data-campo="${c.id}" ${c.id === "email" ? 'type="email" autocapitalize="off"' : 'inputmode="decimal"'} maxlength="80" autocomplete="off" placeholder="Añadir" value="${seguro(datos.perfil[c.id])}"><em>${c.unidad}</em></label>`).join("")}</div>
+    <section class="panel"><h2>Documentos de salud</h2>
+      <p class="suave" style="margin-top: 6px; font-size: 15px">Solo se guardan en este móvil. Conserva los originales.</p>
+      <div style="margin: 8px 0 18px">${datos.documentos.map(d => `<button class="documento" data-a="ver" data-v="${d.id}"><strong>${seguro(d.nombre)}</strong><small>Añadido el ${corto(d.fecha)}</small></button>`).join("")}</div>
+      <button class="boton color" data-a="anadir">Añadir documento</button>
+      <h2 style="margin-top: 36px">Copia de seguridad</h2>
+      <p class="suave" style="margin: 6px 0 14px; font-size: 15px">Guarda tus días, notas y datos en un archivo. No incluye los documentos.</p>
+      <div class="dos"><button class="boton borde" data-a="copia" style="font-size: 17px">Guardar copia</button><button class="boton borde" data-a="recuperar" style="font-size: 17px">Recuperar</button></div>
+      <p class="suave" style="margin-top: 24px; font-size: 15px">Versión ${VERSION}</p></section>`);
+  alTocar({ inicio: verInicio, ver: verDocumento, anadir: () => $("a-documento").click(), copia: guardarCopia, recuperar: () => $("a-copia").click() });
+  document.querySelectorAll("[data-campo]").forEach(c => {
+    c.oninput = () => { datos.perfil[c.dataset.campo] = c.value.trim(); guardar(); };
+    // Guarda también la fecha de cada cambio, para poder ver la evolución más adelante
+    c.onchange = () => {
+      const campo = c.dataset.campo, t = hoy();
+      if (campo === "email") return;
+      datos.historial = datos.historial.filter(x => !(x.fecha === t && x.campo === campo));
+      datos.historial.push({ fecha: t, campo, valor: c.value.trim() }); guardar();
+    };
+  });
+}
+
+// Los documentos pesan más, así que van en otro almacén del móvil (IndexedDB)
+function almacen(modo, hacer) {
+  return new Promise((bien, mal) => {
+    const abrir = indexedDB.open("mi2027-documentos", 1);
+    abrir.onupgradeneeded = () => abrir.result.createObjectStore("archivos");
+    abrir.onerror = () => mal(abrir.error);
+    abrir.onsuccess = () => {
+      const tr = abrir.result.transaction("archivos", modo), pedido = hacer(tr.objectStore("archivos"));
+      tr.oncomplete = () => { bien(pedido.result); abrir.result.close(); };
+      tr.onerror = tr.onabort = () => mal(tr.error);
+    };
+  });
+}
+$("a-documento").onchange = async e => {
+  const a = e.target.files[0];
+  if (!a) return;
+  const id = String(Date.now());
+  try {
+    const contenido = await a.arrayBuffer();
+    await almacen("readwrite", s => s.put(contenido, id));
+    datos.documentos.unshift({ id, nombre: a.name.replace(/\.[^.]+$/, ""), final: (a.name.match(/\.[^.]+$/) || [""])[0], tipo: a.type, fecha: hoy() });
+    guardar(); verPerfil(); verDocumento(id);
+  } catch (error) { alert("No se ha podido guardar el documento. Prueba con uno que pese menos."); }
+  e.target.value = "";
+};
+let docAbierto = null, archivoAbierto = null;
+async function verDocumento(id) {
+  docAbierto = datos.documentos.find(d => d.id === id);
+  let contenido;
+  try { contenido = await almacen("readonly", s => s.get(id)); } catch (e) {}
+  if (!contenido) return alert("No encuentro el archivo de este documento en el móvil.");
+  archivoAbierto = new File([contenido], docAbierto.nombre + docAbierto.final, { type: docAbierto.tipo });
+  const imagen = docAbierto.tipo.startsWith("image/");
+  $("d-nombre").value = docAbierto.nombre;
+  $("d-imagen").hidden = !imagen;
+  if (imagen) { $("d-imagen").src = URL.createObjectURL(archivoAbierto); $("d-imagen").alt = docAbierto.nombre; }
+  $("v-documento").showModal();
+}
+$("d-nombre").oninput = e => { const n = e.target.value.trim(); if (n) { docAbierto.nombre = n; guardar(); } };
+$("d-abrir").onclick = () => compartir(new File([archivoAbierto], docAbierto.nombre + docAbierto.final, { type: docAbierto.tipo }));
+$("d-borrar").onclick = async () => {
+  if (!confirm(`¿Borrar «${docAbierto.nombre}» de la app?`)) return;
+  try { await almacen("readwrite", s => s.delete(docAbierto.id)); } catch (e) {}
+  datos.documentos = datos.documentos.filter(d => d !== docAbierto); guardar(); $("v-documento").close();
+};
+$("v-documento").onclose = () => { if ($("d-imagen").src) URL.revokeObjectURL($("d-imagen").src); $("d-imagen").removeAttribute("src"); verPerfil(); };
+
+// 9. COPIA DE SEGURIDAD
+async function compartir(archivo) {
+  if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo] }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(archivo); enlace.download = archivo.name; enlace.click();
+}
+function guardarCopia() {
+  const { documentos, ...copia } = datos;
+  compartir(new File([JSON.stringify(copia)], "copia-mi-2027-" + hoy() + ".txt", { type: "text/plain" }));
+}
+$("a-copia").onchange = async e => {
+  const a = e.target.files[0];
+  if (!a) return;
+  try {
+    const c = JSON.parse(await a.text());
+    if (!c.dias || !Array.isArray(c.notas)) throw 0;
+    if (confirm("Se cambiarán los datos de la app por los de la copia. ¿Seguir?")) { datos = { ...VACIO, ...c, documentos: datos.documentos }; guardar(); verPerfil(); }
+  } catch (error) { alert("Ese archivo no es una copia de Mi 2027."); }
+  e.target.value = "";
+};
+
+// 10. ARRANQUE
+document.querySelectorAll("[data-cerrar]").forEach(b => { b.onclick = () => b.closest("dialog").close(); });
+verInicio();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();   // pide al móvil que no borre los datos
+// Al volver después de media hora, se recarga: así coge el día nuevo y los cambios que hayamos publicado
+let salida = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) salida = Date.now();
+  else if (salida && Date.now() - salida > 30 * 60000) location.reload();
+});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

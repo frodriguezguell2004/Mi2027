@@ -1,0 +1,11 @@
+{
+  "name": "Mi 2027",
+  "short_name": "Mi 2027",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10192b",
+  "theme_color": "#10192b",
+  "icons": [{ "src": "icono.png", "sizes": "512x512", "type": "image/png" }]
+}
